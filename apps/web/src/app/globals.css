@@ -57,6 +57,7 @@ body {
   font-size: var(--text-lg);
   font-weight: 600;
   margin: 1.25rem 0 0.5rem;
+  scroll-margin-top: 5rem;
 }
 
 .doc-article p {

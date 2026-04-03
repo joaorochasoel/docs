@@ -1,17 +1,25 @@
-export type H2Item = { id: string; text: string };
-export type H1Section = { id: string; text: string; h2: H2Item[] };
+export type TocEntry = {
+  depth: 1 | 2 | 3;
+  id: string;
+  text: string;
+};
 
 export type ModuleMeta = {
-  slug: string;
+  /** Segmentos de URL / caminho relativo a Documentos (sem `.md`). */
+  pathSegments: string[];
+  pathKey: string;
+  href: string;
   title: string;
   tags: string[];
 };
 
 export type ParsedModule = {
-  slug: string;
+  pathSegments: string[];
+  pathKey: string;
+  href: string;
   title: string;
   tags: string[];
   bodyMarkdown: string;
   html: string;
-  h1Sections: H1Section[];
+  toc: TocEntry[];
 };

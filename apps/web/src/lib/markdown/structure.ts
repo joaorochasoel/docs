@@ -4,39 +4,36 @@ import remarkGfm from "remark-gfm";
 import type { Heading, Root } from "mdast";
 import { toString } from "mdast-util-to-string";
 import Slugger from "github-slugger";
-import type { H1Section, H2Item } from "../modulos/types";
+import { visit } from "unist-util-visit";
+import type { TocEntry } from "../modulos/types";
 import { remarkWikiLinks } from "./remark-wiki-links";
 
 function toMarkdownTree(markdown: string): Root {
-  return unified()
+  const proc = unified()
     .use(remarkParse)
     .use(remarkGfm)
-    .use(remarkWikiLinks)
-    .parse(markdown) as Root;
+    .use(() => remarkWikiLinks(() => "#"));
+  const tree = proc.parse(markdown);
+  return proc.runSync(tree) as Root;
 }
 
-/** Extrai H1 e H2 aninhados por seção, com ids compatíveis com `rehype-slug`. */
-export function extractDocStructure(markdown: string): H1Section[] {
+/**
+ * H1–H3 em ordem do documento (inclui headings dentro de blocos), com ids
+ * compatíveis com `rehype-slug` + `github-slugger`.
+ */
+export function extractDocOutline(markdown: string): TocEntry[] {
   const tree = toMarkdownTree(markdown);
   const slugger = new Slugger();
-  const sections: H1Section[] = [];
-  let current: H1Section | null = null;
+  const toc: TocEntry[] = [];
 
-  for (const node of tree.children) {
-    if (node.type !== "heading") continue;
+  visit(tree, "heading", (node) => {
     const h = node as Heading;
+    if (h.depth < 1 || h.depth > 3) return;
     const text = toString(h).trim();
-    if (!text) continue;
+    if (!text) return;
     const id = slugger.slug(text);
+    toc.push({ depth: h.depth as 1 | 2 | 3, id, text });
+  });
 
-    if (h.depth === 1) {
-      current = { id, text, h2: [] };
-      sections.push(current);
-    } else if (h.depth === 2 && current) {
-      const h2Item: H2Item = { id, text };
-      current.h2.push(h2Item);
-    }
-  }
-
-  return sections;
+  return toc;
 }

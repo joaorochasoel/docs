@@ -7,20 +7,39 @@ import rehypeSanitize from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import { defaultSchema } from "hast-util-sanitize";
 import { remarkWikiLinks } from "./remark-wiki-links";
-import { extractDocStructure } from "./structure";
+import { rehypeLocalImages } from "./rehype-local-images";
+import { extractDocOutline } from "./structure";
 
-/** Conteúdo vem só de /modulos (confiável); prefixo vazio alinhas ids ao TOC (`rehype-slug` + `github-slugger`). */
 const sanitizeSchema = {
   ...defaultSchema,
   clobberPrefix: "",
 };
 
-export async function markdownToHtml(markdown: string): Promise<string> {
-  const file = await unified()
+export type MarkdownToHtmlOptions = {
+  wikiResolve?: (pageTarget: string) => string;
+  mdAbsolutePath?: string;
+  assetsDir?: string | null;
+};
+
+export async function markdownToHtml(
+  markdown: string,
+  options: MarkdownToHtmlOptions = {},
+): Promise<string> {
+  const wikiResolve = options.wikiResolve ?? (() => "#");
+  const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
-    .use(remarkWikiLinks)
-    .use(remarkRehype)
+    .use(() => remarkWikiLinks(wikiResolve))
+    .use(remarkRehype);
+
+  if (options.mdAbsolutePath && options.assetsDir) {
+    processor.use(rehypeLocalImages, {
+      mdPath: options.mdAbsolutePath,
+      assetsRoot: options.assetsDir,
+    });
+  }
+
+  const file = await processor
     .use(rehypeSlug)
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeStringify)
@@ -29,4 +48,4 @@ export async function markdownToHtml(markdown: string): Promise<string> {
   return String(file);
 }
 
-export { extractDocStructure };
+export { extractDocOutline };

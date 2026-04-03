@@ -19,9 +19,9 @@ Documento enxuto para orientar IA e pessoas no **app web** e no pacote `ui`. Com
 
 ## Stack e monorepo
 
-- **Fonte de verdade do conteúdo de documentação**: arquivos Markdown em `/modulos` (raiz do repo), um nível de profundidade; cada `.md` mapeia para uma rota web (`/slug`).
-- **Markdown**: compatível com hábitos Obsidian (frontmatter YAML, wikilinks `[[nota]]`, GFM onde aplicável). Não substituir por CMS/API no MVP.
-- **Next.js (app web)**: preferir Server Components para leitura de arquivos e parse; client só onde há estado (ex.: scroll spy, âncoras).
+- **Fonte de verdade do conteúdo de documentação**: Markdown recursivo em `modulos/Documentos/` (ou `documentos`, detectado sem diferenciar maiúsculas). Cada `.md` vira rota **`/documentos/…/nome-do-arquivo`** (sem `.md` na URL; segmentos com encoding). `.md` na raiz de `modulos/` e fora de Documentos **não** entram no site. Imagens de `modulos/assets` (ou `Assets`): servidas em **`/modulos-assets/…`**; no Markdown, caminhos relativos ao arquivo `.md` que apontem para essa pasta são reescritos no HTML.
+- **Markdown**: Obsidian-friendly (frontmatter YAML, GFM). **Wikilinks** `[[alvo]]` / `[[pasta/arquivo|texto]]`: resolução **relativa ao diretório do `.md` atual** (só aponta para outro arquivo se ele existir sob Documentos).
+- **Next.js (app web)**: preferir Server Components para leitura de arquivos e parse; client só onde há estado (ex.: scroll spy, âncoras). **Layout de documentação**: sidebar esquerda lista todos os `.md` de `/modulos`; área central renderiza o módulo ativo; direita mostra o índice H1–H3 desse módulo (ordem do arquivo, hierarquia visual).
 
 ## O que evitar
 

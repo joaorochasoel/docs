@@ -1,31 +1,15 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
-import { getModulosDir } from "./path";
-import { markdownToHtml, extractDocStructure } from "../markdown";
+import { markdownToHtml, extractDocOutline } from "../markdown";
+import { getAssetsDir, getDocumentosDir, hrefForDocumentPath } from "./paths";
+import { listAllDocumentPaths, resolveMarkdownFile } from "./scan";
+import { resolveWikiTargetToHref } from "./wiki-resolve";
 import type { ModuleMeta, ParsedModule } from "./types";
 
-export type { ModuleMeta, ParsedModule, H1Section, H2Item } from "./types";
-
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export function isValidSlug(slug: string) {
-  return SLUG_RE.test(slug);
-}
-
-export async function listModuleSlugs(): Promise<string[]> {
-  const dir = getModulosDir();
-  let entries;
-  try {
-    entries = await fs.readdir(dir, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  return entries
-    .filter((e) => e.isFile() && e.name.toLowerCase().endsWith(".md"))
-    .map((e) => e.name.replace(/\.md$/i, "").toLowerCase())
-    .sort((a, b) => a.localeCompare(b));
-}
+export type { ModuleMeta, ParsedModule, TocEntry } from "./types";
+export { validatePathSegments, resolveMarkdownFile, listAllDocumentPaths } from "./scan";
+export { hrefForDocumentPath } from "./paths";
 
 function normalizeTags(data: Record<string, unknown>): string[] {
   const raw = data.tags ?? data.tag;
@@ -42,53 +26,82 @@ function normalizeTags(data: Record<string, unknown>): string[] {
   return [];
 }
 
-export async function loadModule(slug: string): Promise<ParsedModule | null> {
-  const key = slug.toLowerCase();
-  if (!isValidSlug(key)) return null;
+/** Lista documentos para navegação; ordem padrão = caminho (A–Z, pt-BR). */
+export async function listModuleSummaries(): Promise<ModuleMeta[]> {
+  const documentos = await getDocumentosDir();
+  const paths = await listAllDocumentPaths();
+  const out: ModuleMeta[] = [];
 
-  const filePath = path.join(getModulosDir(), `${key}.md`);
-  let raw: string;
-  try {
-    raw = await fs.readFile(filePath, "utf8");
-  } catch {
-    return null;
+  for (const segments of paths) {
+    const filePath = path.join(documentos, ...segments) + ".md";
+    const raw = await fs.readFile(filePath, "utf8");
+    const { data } = matter(raw);
+    const dm = data as Record<string, unknown>;
+    const stem = segments[segments.length - 1] ?? "";
+    const title =
+      typeof dm.title === "string" && dm.title.trim()
+        ? dm.title.trim()
+        : stem;
+    const tags = normalizeTags(dm);
+    const pathKey = segments.join("/");
+    out.push({
+      pathSegments: segments,
+      pathKey,
+      href: hrefForDocumentPath(segments),
+      title,
+      tags,
+    });
   }
 
+  return out;
+}
+
+export async function loadDocument(
+  segments: string[],
+): Promise<ParsedModule | null> {
+  const abs = await resolveMarkdownFile(segments);
+  if (!abs) return null;
+
+  const documentos = await getDocumentosDir();
+  const assetsDir = await getAssetsDir();
+
+  const rel = path.relative(documentos, abs);
+  const pathSegments = rel.split(path.sep).map((s) =>
+    s.toLowerCase().endsWith(".md") ? s.slice(0, -3) : s,
+  );
+  const pathKey = pathSegments.join("/");
+
+  const allPaths = await listAllDocumentPaths();
+  const existingPathKeys = new Set(allPaths.map((p) => p.join("/")));
+
+  const raw = await fs.readFile(abs, "utf8");
   const { data, content } = matter(raw);
   const dm = data as Record<string, unknown>;
+  const stem = pathSegments[pathSegments.length - 1] ?? "";
   const title =
     typeof dm.title === "string" && dm.title.trim()
       ? dm.title.trim()
-      : key;
+      : stem;
   const tags = normalizeTags(dm);
 
-  const html = await markdownToHtml(content);
-  const h1Sections = extractDocStructure(content);
+  const wikiResolve = (page: string) =>
+    resolveWikiTargetToHref(page, documentos, pathSegments, existingPathKeys);
+
+  const html = await markdownToHtml(content, {
+    wikiResolve,
+    mdAbsolutePath: abs,
+    assetsDir,
+  });
+  const toc = extractDocOutline(content);
 
   return {
-    slug: key,
+    pathSegments,
+    pathKey,
+    href: hrefForDocumentPath(pathSegments),
     title,
     tags,
     bodyMarkdown: content,
     html,
-    h1Sections,
+    toc,
   };
-}
-
-export async function listModuleSummaries(): Promise<ModuleMeta[]> {
-  const slugs = await listModuleSlugs();
-  const out: ModuleMeta[] = [];
-  for (const slug of slugs) {
-    const filePath = path.join(getModulosDir(), `${slug}.md`);
-    const raw = await fs.readFile(filePath, "utf8");
-    const { data } = matter(raw);
-    const dm = data as Record<string, unknown>;
-    const title =
-      typeof dm.title === "string" && dm.title.trim()
-        ? dm.title.trim()
-        : slug;
-    const tags = normalizeTags(dm);
-    out.push({ slug, title, tags });
-  }
-  return out.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
 }
