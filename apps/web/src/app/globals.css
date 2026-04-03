@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fafafa;
+  --color-border: #e4e4e7;
+  --color-text-primary: #18181b;
+  --color-text-secondary: #71717a;
+  --color-text-tertiary: #a1a1aa;
+  --color-danger: #ef4444;
+  --color-primary: #18181b;
+  --color-primary-hover: #27272a;
+  --shadow-soft: 0 10px 30px rgba(24, 24, 27, 0.1);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-sm: 12px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+}
+
+/* Conteúdo Markdown convertido */
+.doc-article {
+  font-size: var(--text-md);
+  line-height: 1.65;
+  color: var(--color-text-primary);
+}
+
+.doc-article h1 {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  margin: 2rem 0 1rem;
+  scroll-margin-top: 5rem;
+}
+
+.doc-article h1:first-child {
+  margin-top: 0;
+}
+
+.doc-article h2 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  margin: 1.75rem 0 0.75rem;
+  scroll-margin-top: 5rem;
+}
+
+.doc-article h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.doc-article p {
+  margin: 0.75rem 0;
+}
+
+.doc-article ul,
+.doc-article ol {
+  margin: 0.75rem 0;
+  padding-left: 1.35rem;
+}
+
+.doc-article li {
+  margin: 0.25rem 0;
+}
+
+.doc-article a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.doc-article a:hover {
+  color: var(--color-primary-hover);
+}
+
+.doc-article blockquote {
+  margin: 1rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.doc-article hr {
+  margin: 2rem 0;
+  border: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.doc-article table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: var(--text-sm);
+}
+
+.doc-article th,
+.doc-article td {
+  border: 1px solid var(--color-border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.doc-article code {
+  font-size: 0.9em;
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+}
+
+.doc-article pre {
+  margin: 1rem 0;
+  padding: 1rem;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.doc-article pre code {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
